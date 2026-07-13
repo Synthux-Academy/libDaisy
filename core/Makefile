@@ -116,6 +116,7 @@ C_DEFS +=  \
 -DARM_MATH_CM7 \
 -DUSE_FULL_LL_DRIVER
 
+
 # for debugging bootloaded applications
 ifdef DEBUG
 C_DEFS += -DDEBUG
@@ -171,6 +172,9 @@ C_SOURCES += $(FATFS_SOURCES)
 endif
 C_INCLUDES += -I$(FATFS_DIR)
 
+# File I/O Abstract Interface for FatFS:
+C_DEFS += -DFILEIO_ENABLE_FATFS_READER
+
 # compile gcc flags
 ASFLAGS = $(MCU) $(AS_DEFS) $(AS_INCLUDES) $(OPT) -Wall -fdata-sections -ffunction-sections
 
@@ -213,7 +217,7 @@ QSPI_ADDRESS ?= 0x90040000
 DAISY_PID = df11
 STM_PID = df11
 
-BOOT_BIN ?= $(SYSTEM_FILES_DIR)/dsy_bootloader_v6_2-intdfu-2000ms.bin
+BOOT_BIN ?= $(SYSTEM_FILES_DIR)/dsy_bootloader_v6_4-intdfu-2000ms.bin
 APP_TYPE ?= BOOT_NONE
 
 ifeq ($(APP_TYPE), BOOT_NONE)
