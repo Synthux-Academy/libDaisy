@@ -76,7 +76,7 @@ extern const char* USBD_PRODUCT_STRING_HS;
 #define USBD_INTERFACE_STRING_HS "CDC Interface"
 // FS
 #define USBD_PID_FS 22336 // replace with our PID when we have one.
-#define USBD_PRODUCT_STRING_FS "Daisy Seed Built In"
+extern const char* USBD_PRODUCT_STRING_FS;
 #define USBD_CONFIGURATION_STRING_FS "CDC Config"
 #define USBD_INTERFACE_STRING_FS "CDC Interface"
 
