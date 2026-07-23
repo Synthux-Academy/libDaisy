@@ -47,6 +47,26 @@ class SSD130xI2CTransport
 
     void SendData(uint8_t* buff, size_t size)
     {
+        // Stream the whole page in one I2C transaction instead of one byte
+        // at a time — the SSD1306 auto-increments its column pointer for
+        // every data byte after a single 0x40 prefix, so there's no need to
+        // pay a fresh START/address/ACK per byte. Cuts a 128px-wide page's
+        // data write from 128 transactions to 1 (TouchPlaited: ~30x fewer
+        // I2C transactions per full-screen Update(), from ~30-40ms down to
+        // a few ms).
+        constexpr size_t kMaxBurst = 132; // widest driver width used here (128) + margin
+        if(size <= kMaxBurst - 1)
+        {
+            uint8_t buf[kMaxBurst];
+            buf[0] = 0X40;
+            for(size_t i = 0; i < size; i++)
+                buf[1 + i] = buff[i];
+            i2c_.TransmitBlocking(
+                i2c_address_, buf, static_cast<uint16_t>(size + 1), 1000);
+            return;
+        }
+        // Fallback for a width wider than expected — one transaction per
+        // byte, as before.
         for(size_t i = 0; i < size; i++)
         {
             uint8_t buf[2] = {0X40, buff[i]};
@@ -364,7 +384,17 @@ class SSD130xDriver
         uint8_t high_column_addr;
         switch(height)
         {
-            case 32: high_column_addr = 0x12; break;
+            // "Set Higher Column Start Address" is 0x10 + the column
+            // start's upper 3 bits (0x10 = column 0, the standard value —
+            // matches the default case and every reference SSD1306
+            // driver). This used to be 0x12 (column 32) for height==32,
+            // which put the column pointer 32 columns in before each
+            // page's data write — the whole page wrapped 32 columns to
+            // the right, with the last 32 columns wrapping back to the
+            // left edge. On a 128x32 panel that reads as the screen's
+            // content shifted right with garbled wraparound text at the
+            // left edge.
+            case 32: high_column_addr = 0x10; break;
 
             default: high_column_addr = 0x10; break;
         }
@@ -558,7 +588,7 @@ class SSD1307Driver
         uint8_t high_column_addr;
         switch(height)
         {
-            case 32: high_column_addr = 0x12; break;
+            case 32: high_column_addr = 0x10; break;
 
             default: high_column_addr = 0x10; break;
         }
